@@ -13,16 +13,13 @@ env:
   MOCK: true
 
 jobs:
-  action:
+  # Separate jobs: the runner pulls the Docker image of every `uses:` in a job.
+  v3:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-slim, macos-latest, windows-latest]
-        action: [v3, v4]
+        os: [ubuntu-latest, macos-latest, windows-latest]
         run: [1, 2, 3]
-        exclude:
-          - os: ubuntu-slim
-            action: v3
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
@@ -31,13 +28,24 @@ jobs:
           persist-credentials: false
 
       - name: v3 action
-        if: matrix.action == 'v3'
         uses: getsentry/action-release@2e505a70ff06dac263413242aa3617fec90134e5 # v3.9.1
         with:
           environment: production
 
+  v4:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-slim, macos-latest, windows-latest]
+        run: [1, 2, 3]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: v4 action
-        if: matrix.action == 'v4'
         uses: ./
         with:
           environment: production
