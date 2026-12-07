@@ -63,27 +63,12 @@ inputs:
     description: |-
       Unix timestamp of the release start date. Omit for current time.
     required: false
-  version:
-    description: |-
-      Identifier that uniquely identifies the release.
-      Should match the "release" property in your Sentry SDK init call if one
-      was set.
-      Omit to auto-generate one.
-    deprecationMessage: |-
-      Deprecated: Use "release" instead.
-    required: false
   release:
     description: |-
       Identifier that uniquely identifies the release.
       Should match the "release" property in your Sentry SDK init call if one
       was set.
       Omit to auto-generate one.
-    required: false
-  version_prefix:
-    description: |-
-      Value prepended to auto-generated version.
-    deprecationMessage: |-
-      Deprecated: Use "release_prefix" instead.
     required: false
   release_prefix:
     description: |-

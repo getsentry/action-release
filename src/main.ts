@@ -155,8 +155,6 @@ withTelemetry(
       }
 
       core.debug(`Done`);
-      // TODO(v4): Remove `version`
-      core.setOutput('version', release);
       core.setOutput('release', release);
     } catch (error) {
       core.setFailed((error as Error).message);

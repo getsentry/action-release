@@ -8,30 +8,29 @@ import { SentryCLI } from './cli';
  * @returns Promise<string>
  */
 export const getRelease = async (cli: Pick<SentryCLI, 'proposeVersion'>): Promise<string> => {
-  // TODO(v4): Remove `version` and `version_prefix`, they were deprecated in v3
+  // The runner passes inputs that action.yml no longer declares, so fail instead of ignoring them.
+  for (const [removed, replacement] of [
+    ['version', 'release'],
+    ['version_prefix', 'release_prefix'],
+  ]) {
+    if (core.getInput(removed)) {
+      throw new Error(`The \`${removed}\` input was removed in v4. Use \`${replacement}\` instead.`);
+    }
+  }
+
   const releaseOption: string = core.getInput('release');
-  const versionOption: string = core.getInput('version');
   const releasePrefixOption: string = core.getInput('release_prefix');
-  const versionPrefixOption: string = core.getInput('version_prefix');
 
   let release = '';
-  if (releaseOption || versionOption) {
-    // Prefer `release` over the deprecated `version`
-    release = releaseOption ? releaseOption : versionOption;
+  if (releaseOption) {
     // If users pass `${{ github.ref }}`, strip the `refs/tags/` or `refs/heads/` prefix
-    release = release.replace(/^refs\/(?:tags|heads)\//, '');
+    release = releaseOption.replace(/^refs\/(?:tags|heads)\//, '');
   } else {
     core.debug('Release version not provided, proposing one...');
     release = await cli.proposeVersion();
   }
 
-  if (releasePrefixOption) {
-    release = `${releasePrefixOption}${release}`;
-  } else if (versionPrefixOption) {
-    release = `${versionPrefixOption}${release}`;
-  }
-
-  return release;
+  return `${releasePrefixOption}${release}`;
 };
 
 /**

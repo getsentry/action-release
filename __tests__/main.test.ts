@@ -185,12 +185,7 @@ describe('options', () => {
     });
   });
 
-  describe.each([
-    { release: 'INPUT_RELEASE', prefix: 'INPUT_RELEASE_PREFIX' },
-    { release: 'INPUT_VERSION', prefix: 'INPUT_VERSION_PREFIX' },
-    { release: 'INPUT_RELEASE', prefix: 'INPUT_VERSION_PREFIX' },
-    { release: 'INPUT_VERSION', prefix: 'INPUT_RELEASE_PREFIX' },
-  ])(`getRelease`, params => {
+  describe('getRelease', () => {
     const MOCK_VERSION = 'proposed-version';
     const cli = { proposeVersion: async () => MOCK_VERSION };
 
@@ -201,58 +196,44 @@ describe('options', () => {
       delete process.env['INPUT_VERSION_PREFIX'];
     });
 
-    test(`should strip refs from ${params.release}`, async () => {
-      process.env[params.release] = 'refs/tags/v1.0.0';
+    test('should strip refs from INPUT_RELEASE', async () => {
+      process.env['INPUT_RELEASE'] = 'refs/tags/v1.0.0';
       expect(await getRelease(cli)).toBe('v1.0.0');
     });
 
-    test(`should strip branch refs from ${params.release}`, async () => {
-      process.env[params.release] = 'refs/heads/release-candidate-1';
+    test('should strip branch refs from INPUT_RELEASE', async () => {
+      process.env['INPUT_RELEASE'] = 'refs/heads/release-candidate-1';
       expect(await getRelease(cli)).toBe('release-candidate-1');
     });
 
-    test(`should get release version from ${params.release}`, async () => {
-      process.env[params.release] = 'v1.0.0';
+    test('should get release version from INPUT_RELEASE', async () => {
+      process.env['INPUT_RELEASE'] = 'v1.0.0';
       expect(await getRelease(cli)).toBe('v1.0.0');
     });
 
-    test(`should propose-version when release version ${params.release} is omitted`, async () => {
+    test('should propose-version when INPUT_RELEASE is omitted', async () => {
       expect(await getRelease(cli)).toBe(MOCK_VERSION);
     });
 
-    test(`should include ${params.prefix} prefix`, async () => {
-      process.env[params.prefix] = 'prefix-';
+    test('should include INPUT_RELEASE_PREFIX prefix', async () => {
+      process.env['INPUT_RELEASE_PREFIX'] = 'prefix-';
       expect(await getRelease(cli)).toBe(`prefix-${MOCK_VERSION}`);
     });
 
-    test(`should include ${params.prefix} prefix with user provided release version ${params.release}`, async () => {
-      process.env[params.release] = 'v1.0.0';
-      process.env[params.prefix] = 'prefix-';
-      expect(await getRelease(cli)).toBe(`prefix-v1.0.0`);
-    });
-  });
-
-  describe('getRelease', () => {
-    const cli = { proposeVersion: async () => 'proposed-version' };
-
-    afterEach(() => {
-      delete process.env['INPUT_RELEASE'];
-      delete process.env['INPUT_VERSION'];
-      delete process.env['INPUT_RELEASE_PREFIX'];
-      delete process.env['INPUT_VERSION_PREFIX'];
+    test('should include INPUT_RELEASE_PREFIX prefix with user provided INPUT_RELEASE', async () => {
+      process.env['INPUT_RELEASE'] = 'v1.0.0';
+      process.env['INPUT_RELEASE_PREFIX'] = 'prefix-';
+      expect(await getRelease(cli)).toBe('prefix-v1.0.0');
     });
 
-    test('should prefer INPUT_RELEASE over deprecated INPUT_VERSION', async () => {
-      process.env['INPUT_VERSION'] = 'v0.0.1';
-      process.env['INPUT_RELEASE'] = 'v1.2.3';
-      expect(await getRelease(cli)).toBe('v1.2.3');
-    });
-
-    test('should prefer INPUT_RELEASE_PREFIX over deprecated INPUT_VERSION_PREFIX', async () => {
-      process.env['INPUT_VERSION_PREFIX'] = 'version-prefix-';
-      process.env['INPUT_RELEASE_PREFIX'] = 'release-prefix-';
-      process.env['INPUT_RELEASE'] = 'v1.2.3';
-      expect(await getRelease(cli)).toBe('release-prefix-v1.2.3');
+    test.each([
+      ['INPUT_VERSION', 'version', 'release'],
+      ['INPUT_VERSION_PREFIX', 'version_prefix', 'release_prefix'],
+    ])('should fail when the removed %s is set', async (env, removed, replacement) => {
+      process.env[env] = 'v1.0.0';
+      await expect(getRelease(cli)).rejects.toThrow(
+        `The \`${removed}\` input was removed in v4. Use \`${replacement}\` instead.`
+      );
     });
   });
 

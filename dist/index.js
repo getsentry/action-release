@@ -102817,8 +102817,6 @@ const telemetryEnabled = (0, telemetry_1.isTelemetryEnabled)();
             process.chdir(currentWorkingDirectory);
         }
         core.debug(`Done`);
-        // TODO(v4): Remove `version`
-        core.setOutput('version', release);
         core.setOutput('release', release);
     }
     catch (error) {
@@ -102885,29 +102883,27 @@ const path_1 = __importDefault(__nccwpck_require__(71017));
  * @returns Promise<string>
  */
 const getRelease = (cli) => __awaiter(void 0, void 0, void 0, function* () {
-    // TODO(v4): Remove `version` and `version_prefix`, they were deprecated in v3
+    // The runner passes inputs that action.yml no longer declares, so fail instead of ignoring them.
+    for (const [removed, replacement] of [
+        ['version', 'release'],
+        ['version_prefix', 'release_prefix'],
+    ]) {
+        if (core.getInput(removed)) {
+            throw new Error(`The \`${removed}\` input was removed in v4. Use \`${replacement}\` instead.`);
+        }
+    }
     const releaseOption = core.getInput('release');
-    const versionOption = core.getInput('version');
     const releasePrefixOption = core.getInput('release_prefix');
-    const versionPrefixOption = core.getInput('version_prefix');
     let release = '';
-    if (releaseOption || versionOption) {
-        // Prefer `release` over the deprecated `version`
-        release = releaseOption ? releaseOption : versionOption;
+    if (releaseOption) {
         // If users pass `${{ github.ref }}`, strip the `refs/tags/` or `refs/heads/` prefix
-        release = release.replace(/^refs\/(?:tags|heads)\//, '');
+        release = releaseOption.replace(/^refs\/(?:tags|heads)\//, '');
     }
     else {
         core.debug('Release version not provided, proposing one...');
         release = yield cli.proposeVersion();
     }
-    if (releasePrefixOption) {
-        release = `${releasePrefixOption}${release}`;
-    }
-    else if (versionPrefixOption) {
-        release = `${versionPrefixOption}${release}`;
-    }
-    return release;
+    return `${releasePrefixOption}${release}`;
 });
 exports.getRelease = getRelease;
 /**
