@@ -165,6 +165,9 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_LOG_LEVEL: debug
         with:
+          # The parallel jobs share one release, and Sentry answers concurrent
+          # commit updates of a release with 409. Other jobs test set_commits.
+          set_commits: skip
           sourcemaps: ${{ env.SOURCEMAPS }}
           inject: ${{ matrix.inject }}
           ext: js
@@ -216,6 +219,8 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_LOG_LEVEL: debug
         with:
+          # See the sourcemaps upload job.
+          set_commits: skip
           debug_files: ./e2e-debug-files
 
       - name: Check that Sentry has the debug file
