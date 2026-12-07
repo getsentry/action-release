@@ -1,5 +1,5 @@
 import { execSync } from 'child_process';
-import { mkdirSync, mkdtempSync } from 'fs';
+import { mkdtempSync } from 'fs';
 import { tmpdir } from 'os';
 import { afterEach, beforeAll, describe, expect, it, test } from 'vitest';
 import * as path from 'path';
@@ -69,24 +69,24 @@ describe('options', () => {
 
     test('should return array when sourcemaps is false', () => {
       process.env['INPUT_SOURCEMAPS'] = './lib';
-      expect(getSourcemaps()).toEqual([{ paths: ['./lib'] }]);
+      expect(getSourcemaps()).toEqual([{ path: './lib' }]);
     });
 
     test('should apply a single url_prefix to every entry', () => {
       process.env['INPUT_SOURCEMAPS'] = './lib ./dist';
       process.env['INPUT_URL_PREFIX'] = '~/';
       expect(getSourcemaps()).toEqual([
-        { paths: ['./lib'], urlPrefix: '~/' },
-        { paths: ['./dist'], urlPrefix: '~/' },
+        { path: './lib', urlPrefix: '~/' },
+        { path: './dist', urlPrefix: '~/' },
       ]);
     });
 
-    test('should pair each url_prefix with its entry, also for all glob matches', () => {
-      process.env['INPUT_SOURCEMAPS'] = './lib   src/[co]*.ts';
-      process.env['INPUT_URL_PREFIX'] = '~/lib ~/src';
+    test('should pair each url_prefix with its entry, also for glob patterns', () => {
+      process.env['INPUT_SOURCEMAPS'] = './lib   build/**';
+      process.env['INPUT_URL_PREFIX'] = '~/lib ~/build';
       expect(getSourcemaps()).toEqual([
-        { paths: ['./lib'], urlPrefix: '~/lib' },
-        { paths: expect.arrayContaining(['src/cli.ts', 'src/options.ts']), urlPrefix: '~/src' },
+        { path: './lib', urlPrefix: '~/lib' },
+        { path: 'build/**', urlPrefix: '~/build' },
       ]);
     });
 
@@ -94,18 +94,6 @@ describe('options', () => {
       process.env['INPUT_SOURCEMAPS'] = './lib ./dist';
       process.env['INPUT_URL_PREFIX'] = '~/a ~/b ~/c';
       expect(() => getSourcemaps()).toThrow('each `sourcemaps` entry must have exactly one prefix');
-    });
-
-    test('should expand glob patterns and keep plain paths', () => {
-      process.env['INPUT_SOURCEMAPS'] = './lib src/opt*.ts';
-      expect(getSourcemaps()).toEqual([{ paths: ['./lib'] }, { paths: ['src/options.ts'] }]);
-    });
-
-    test('should keep existing paths that look like glob patterns', () => {
-      const dir = path.join(mkdtempSync(path.join(tmpdir(), 'sourcemaps-')), '[slug]');
-      mkdirSync(dir);
-      process.env['INPUT_SOURCEMAPS'] = dir;
-      expect(getSourcemaps()).toEqual([{ paths: [dir] }]);
     });
   });
 
@@ -203,7 +191,8 @@ describe('options', () => {
     { release: 'INPUT_RELEASE', prefix: 'INPUT_VERSION_PREFIX' },
     { release: 'INPUT_VERSION', prefix: 'INPUT_RELEASE_PREFIX' },
   ])(`getRelease`, params => {
-    const MOCK_VERSION = 'releases propose-version';
+    const MOCK_VERSION = 'proposed-version';
+    const cli = { proposeVersion: async () => MOCK_VERSION };
 
     afterEach(() => {
       delete process.env['INPUT_RELEASE'];
@@ -214,36 +203,38 @@ describe('options', () => {
 
     test(`should strip refs from ${params.release}`, async () => {
       process.env[params.release] = 'refs/tags/v1.0.0';
-      expect(await getRelease()).toBe('v1.0.0');
+      expect(await getRelease(cli)).toBe('v1.0.0');
     });
 
     test(`should strip branch refs from ${params.release}`, async () => {
       process.env[params.release] = 'refs/heads/release-candidate-1';
-      expect(await getRelease()).toBe('release-candidate-1');
+      expect(await getRelease(cli)).toBe('release-candidate-1');
     });
 
     test(`should get release version from ${params.release}`, async () => {
       process.env[params.release] = 'v1.0.0';
-      expect(await getRelease()).toBe('v1.0.0');
+      expect(await getRelease(cli)).toBe('v1.0.0');
     });
 
     test(`should propose-version when release version ${params.release} is omitted`, async () => {
-      expect(await getRelease()).toBe(MOCK_VERSION);
+      expect(await getRelease(cli)).toBe(MOCK_VERSION);
     });
 
     test(`should include ${params.prefix} prefix`, async () => {
       process.env[params.prefix] = 'prefix-';
-      expect(await getRelease()).toBe(`prefix-${MOCK_VERSION}`);
+      expect(await getRelease(cli)).toBe(`prefix-${MOCK_VERSION}`);
     });
 
     test(`should include ${params.prefix} prefix with user provided release version ${params.release}`, async () => {
       process.env[params.release] = 'v1.0.0';
       process.env[params.prefix] = 'prefix-';
-      expect(await getRelease()).toBe(`prefix-v1.0.0`);
+      expect(await getRelease(cli)).toBe(`prefix-v1.0.0`);
     });
   });
 
   describe('getRelease', () => {
+    const cli = { proposeVersion: async () => 'proposed-version' };
+
     afterEach(() => {
       delete process.env['INPUT_RELEASE'];
       delete process.env['INPUT_VERSION'];
@@ -254,14 +245,14 @@ describe('options', () => {
     test('should prefer INPUT_RELEASE over deprecated INPUT_VERSION', async () => {
       process.env['INPUT_VERSION'] = 'v0.0.1';
       process.env['INPUT_RELEASE'] = 'v1.2.3';
-      expect(await getRelease()).toBe('v1.2.3');
+      expect(await getRelease(cli)).toBe('v1.2.3');
     });
 
     test('should prefer INPUT_RELEASE_PREFIX over deprecated INPUT_VERSION_PREFIX', async () => {
       process.env['INPUT_VERSION_PREFIX'] = 'version-prefix-';
       process.env['INPUT_RELEASE_PREFIX'] = 'release-prefix-';
       process.env['INPUT_RELEASE'] = 'v1.2.3';
-      expect(await getRelease()).toBe('release-prefix-v1.2.3');
+      expect(await getRelease(cli)).toBe('release-prefix-v1.2.3');
     });
   });
 
@@ -358,9 +349,13 @@ describe('options', () => {
 
 // shows how the runner will run a javascript action with env / stdout protocol
 test('test runs', () => {
+  // The action downloads Sentry CLI into the runner's tool cache.
+  const runner = mkdtempSync(path.join(tmpdir(), 'runner-'));
   const output = execSync(`node ${path.join(__dirname, '..', 'dist', 'index.js')}`, {
     env: {
       ...process.env,
+      RUNNER_TEMP: path.join(runner, 'temp'),
+      RUNNER_TOOL_CACHE: path.join(runner, 'tool-cache'),
       INPUT_ENVIRONMENT: 'production',
       MOCK: 'true',
       SENTRY_AUTH_TOKEN: 'test_token',

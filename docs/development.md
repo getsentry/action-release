@@ -14,31 +14,17 @@ make
 This document aims to provide guidelines for maintainers and contains information on how to develop and test this action.
 For info on how to release changes, follow [publishing-a-release](publishing-a-release.md).
 
-The action is a composite GitHub Action.
+The action is a JavaScript action that runs `dist/index.js` on the runner's Node.js 24 on every runner.
 
-On Linux runners, the action executes the underlying JavaScript script
-via a Docker image we publish.
-
-For Mac OS and Windows runners, the action cannot run the Docker image and instead installs
-the `@sentry/cli` dependency corresponding to the architecture of the runner and then executes the underlying JavaScript
-distribution.
-
-This split in architecture is done to optimize the run-time of the action but at the same time support non-Linux runners.
-
-This action runs fastest on Linux runners.
+At runtime it downloads the `sentry` npm package, [Sentry CLI v4](https://cli.sentry.dev/), into the runner's tool cache and
+calls it in-process through its typed SDK (see `src/cli.ts`). The version comes from the `sentry` devDependency in `package.json`.
+To update Sentry CLI, bump that version and rebuild.
 
 ## Development
 
-The action is using `@sentry/cli` under the hood and is written in TypeScript. See `src/main.ts` to get started.
+The action is written in TypeScript. See `src/main.ts` to get started.
 
 Options to the action are exposed via `action.yml`, changes that impact options need to be documented in the `README.md`.
-
-> [!NOTE]
-> Actions have to be exposed in 3 places in `action.yml`
->
-> 1. Under the `inputs` field - These are the actual inputs exposed to users
-> 2. Under the `env` field inside the `Run docker image` step. All inputs have to be mapped from inputs to `INPUT_X` env variables.
-> 3. Under the `env` field inside the `Run Release Action
 
 Telemetry for internal development is collected using `@sentry/node`, see `src/telemetry.ts` for utilities.
 
@@ -57,15 +43,10 @@ Members of this repo will not have to set anything up since [the integration](ht
 5. Run `yarn build` to build the action
 6. Commit the changes and the build inside `dist/`
 
-Do not change the Docker image tag in `action.yml`. PR builds do not publish an image to ghcr.io.
-The E2E tests load the image of the PR into a local registry (see `.github/actions/use-local-image`).
-
 ### Testing in a different repo
 
-- After the PR is merged, use `getsentry/action-release@master`. CI publishes the `master` image after the E2E tests pass.
-- Before the PR is merged, use `getsentry/action-release@<your-branch>` on a macOS or Windows runner.
-  These runners do not use the Docker image. They run `dist/` from your branch.
-  Linux runners use the Docker image, and CI does not publish an image for PR branches.
+- Before the PR is merged, use `getsentry/action-release@<your-branch>`. It runs `dist/` from your branch.
+- After the PR is merged, use `getsentry/action-release@master`.
 
 ## Testing
 

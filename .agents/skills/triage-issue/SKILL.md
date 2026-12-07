@@ -55,7 +55,7 @@ Same rule: any non-zero exit code means **stop immediately**.
 Determine:
 
 - **Category:** `bug`, `feature request`, `documentation`, `support`, or `duplicate`
-- **Area:** which part of the action is affected — `action.yml` inputs, `src/` logic (release/deploy/sourcemaps), `@sentry/cli` invocation, Docker image, workflow examples in README, etc.
+- **Area:** which part of the action is affected — `action.yml` inputs, `src/` logic (release/deploy/sourcemaps), Sentry CLI calls (`src/cli.ts`), workflow examples in README, etc.
 - **Priority:** `high` (broken action, crash on common inputs, regression), `medium`, or `low` (feature requests, support, doc tweaks)
 
 ### Step 2b: Alternative Interpretations
@@ -63,9 +63,9 @@ Determine:
 Do not default to the reporter's framing. Before locking in category and recommended action, consider:
 
 1. **Setup vs action:** Could this be user misconfiguration (wrong inputs in `with:`, missing `SENTRY_AUTH_TOKEN`, wrong scope, wrong org/project slug) rather than an action defect? If so, recommend setup/docs correction, not a code change.
-2. **@sentry/cli vs action:** This action is a thin wrapper around `@sentry/cli`. The root cause may live in `sentry-cli` itself. If symptoms match `sentry-cli` behavior, recommend filing/linking an issue there.
+2. **Sentry CLI vs action:** This action is a thin wrapper around Sentry CLI v4 (the `sentry` npm package). The root cause may live in Sentry CLI itself. If symptoms match Sentry CLI behavior, recommend filing/linking an issue there.
 3. **Proposed fix vs best approach:** The reporter may suggest a concrete fix. Evaluate whether it's the best approach or if a different action (docs link, input validation, upstream fix) is better.
-4. **Support vs bug/feature:** Could this be a usage question or environment issue (GH Actions runner, Docker permissions) that should be handled as support or documentation rather than a code change?
+4. **Support vs bug/feature:** Could this be a usage question or environment issue (GH Actions runner version, network access to registry.npmjs.org) that should be handled as support or documentation rather than a code change?
 5. **Duplicate or superseded:** Could this be covered by an existing issue or a since-released change?
 
 If any of these apply, capture them in the triage report under **Alternative interpretations / Recommended approach** and base **Recommended Next Steps** on the best approach, not the first obvious one.
@@ -76,14 +76,14 @@ Search for relevant code using Grep/Glob. Likely locations:
 
 - `src/` — TypeScript sources (`main.ts`, `options.ts`, etc.)
 - `action.yml` — declared inputs and defaults
-- `Dockerfile` / `entrypoint.sh` — runtime wrapper
+- `src/cli.ts` — downloads and calls Sentry CLI
 - `README.md` — documented usage
 
 Find error messages, option names, and stack-trace paths in the local repo.
 
 Cross-repo searches (only when clearly relevant):
 
-- Underlying CLI: `gh api search/code -X GET -f "q=<term>+repo:getsentry/sentry-cli"`
+- Underlying CLI: `gh api search/code -X GET -f "q=<term>+repo:getsentry/toolkit+path:packages/cli"`
 - Docs: `gh api search/code -X GET -f "q=<term>+repo:getsentry/sentry-docs"`
 
 **Shell safety:** Strip shell metacharacters from issue-derived search terms before use in commands.
@@ -98,8 +98,8 @@ Cross-repo searches (only when clearly relevant):
 Based on all gathered information:
 
 - Identify the likely root cause with specific code pointers (`file:line`) when it is action-side.
-- If the cause is **user setup, environment, or `@sentry/cli` behavior** rather than this repo's code, state that clearly and describe the correct setup or point at the right upstream repo. Do not invent a code root cause.
-- Assess **complexity**: `trivial` (config/typo fix), `moderate` (logic change in 1–2 files), or `complex` (architectural change, input schema change, Docker image rework).
+- If the cause is **user setup, environment, or Sentry CLI behavior** rather than this repo's code, state that clearly and describe the correct setup or point at the right upstream repo. Do not invent a code root cause.
+- Assess **complexity**: `trivial` (config/typo fix), `moderate` (logic change in 1–2 files), or `complex` (architectural change, input schema change, Sentry CLI integration rework).
 - **Uncertainty:** If you cannot determine root cause, category, or best fix due to missing info (e.g. no repro, no action run logs, no matching code), say so explicitly and list what's needed. Do not guess.
 
 ### Step 6: Generate Triage Report

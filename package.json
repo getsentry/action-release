@@ -6,11 +6,10 @@
   "main": "dist/index.js",
   "scripts": {
     "all": "yarn run format && yarn run lint && yarn run build && yarn test",
-    "build": "ncc build src/main.ts -e @sentry/cli",
+    "build": "ncc build src/main.ts",
     "format": "prettier --write **/*.ts **/*.md",
     "format-check": "prettier --check **/*.ts **/*.md",
     "lint": "eslint src/**/*.ts",
-    "set-docker-tag": "./scripts/set-docker-tag.sh",
     "start": "node dist/index.js",
     "test": "vitest run"
   },
@@ -27,7 +26,7 @@
   "license": "MIT",
   "dependencies": {
     "@actions/core": "^2.0.3",
-    "@sentry/cli": "^2.58.6",
+    "@actions/tool-cache": "^3.0.1",
     "@sentry/node": "^10.71.0"
   },
   "devDependencies": {
@@ -38,6 +37,7 @@
     "eslint-plugin-github": "^4.10.1",
     "js-yaml": "^4.3.2",
     "prettier": "^3.0.3",
+    "sentry": "4.6.0",
     "typescript": "^5.2.2",
     "vite": "^8.3.6",
     "vitest": "^5.1.0"
