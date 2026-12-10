@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.9.2
+
+### Documentation 📚
+
+- Pin the Sentry CLI fallback snippet to v3 by @BYK with @sentry-junior in [#362](https://github.com/getsentry/action-release/pull/362)
+
+### Internal Changes 🔧
+
+- (deps) Bump cross-spawn from 7.0.6 to 7.1.2 by @andreiborza with @dependabot in [#361](https://github.com/getsentry/action-release/pull/361)
+- (node) Bump Node to 24.24.0 by @oioki with @sentry-junior in [#364](https://github.com/getsentry/action-release/pull/364)
+- Set docker tag for master [skip ci] by @sentry-release-bot in [bc8cd148](https://github.com/getsentry/action-release/commit/bc8cd1484c356ad8fe1c16eab74873391db0f34f)
+
 ## 3.9.1
 
 ### Internal Changes 🔧
