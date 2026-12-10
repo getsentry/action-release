@@ -219,7 +219,7 @@ Suggestions and issues can be posted on the repository's
 
   - Run the action in a separate job on a runner that has Docker, such as `ubuntu-latest`.
     Pass your build output to this job with `actions/upload-artifact` and `actions/download-artifact`.
-  - Use [Sentry CLI](https://docs.sentry.io/cli/) directly:
+  - Use Sentry CLI v3 (`sentry-cli`) directly. `SENTRY_CLI_VERSION=3` keeps the install script on the newest 3.x release, because v4 runs as `sentry` and [renames some of these commands](https://cli.sentry.dev/migrating-from-v3/):
 
     ```yaml
     - uses: actions/checkout@v4
@@ -232,7 +232,7 @@ Suggestions and issues can be posted on the repository's
         SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
         SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
       run: |
-        curl -sL https://sentry.io/get-cli/ | sh
+        curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3 sh
         VERSION=$(sentry-cli releases propose-version)
         sentry-cli releases new "$VERSION"
         sentry-cli releases set-commits "$VERSION" --auto
