@@ -1,12 +1,8 @@
 name: E2E Tests
 
-# Called from build.yml after the images are built. The `e2e` job there passes
-# only if all jobs here pass, and docker-publish waits for it.
+# Called from build.yml. The `e2e` job there passes only if all jobs here pass.
 on:
   workflow_call:
-
-# Linux jobs use Ubuntu 26.04 runners (Docker 29). `use-local-image` loads an OCI
-# archive, and the Docker 28 on Ubuntu 24.04 runners cannot load it.
 
 env:
   # Variables defined in the repository
@@ -32,24 +28,18 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
-
-      - name: Use local action image
-        if: runner.os == 'Linux'
-        uses: ./.github/actions/use-local-image
 
       - name: Create a staging release
         uses: ./
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_LOG_LEVEL: debug
-        with:
-          ignore_missing: true
 
   test-runs-on-container:
     # Needs SENTRY_AUTH_TOKEN, which fork PRs do not get.
     if: ${{ !github.event.pull_request.head.repo.fork }}
-    # Pinned like the Linux jobs above, see the comment at the top of this file.
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -59,24 +49,20 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
-
-      - name: Use local action image
-        if: runner.os == 'Linux'
-        uses: ./.github/actions/use-local-image
 
       - name: Create a staging release
         uses: ./
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_LOG_LEVEL: debug
-        with:
-          ignore_missing: true
 
   test-mock-release:
     strategy:
       matrix:
-        os: [ubuntu-26.04, ubuntu-26.04-arm, windows-latest, macos-latest]
+        # ubuntu-slim has no Docker, which v3 of the action needed.
+        os: [ubuntu-26.04, ubuntu-26.04-arm, ubuntu-slim, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     name: Mock a release
     permissions:
@@ -84,11 +70,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
-
-      - name: Use local action image
-        if: runner.os == 'Linux'
-        uses: ./.github/actions/use-local-image
 
       - name: Mock creating a Sentry release
         uses: ./
@@ -109,20 +92,16 @@ jobs:
       - name: Checkout directory we'll be running from
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
           path: main/
 
       - name: Checkout directory we'll be testing
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
           path: test/
-
-      - name: Use local action image
-        if: runner.os == 'Linux'
-        uses: ./main/.github/actions/use-local-image
-        with:
-          path: main
 
       - name: Mock creating a Sentry release in a different directory
         uses: ./main
@@ -131,57 +110,6 @@ jobs:
         with:
           environment: production
           working_directory: ./test
-
-  test-node-version-preserved:
-    strategy:
-      matrix:
-        os: [ubuntu-26.04, ubuntu-26.04-arm, windows-latest, macos-latest]
-        node-version: ['20.x', '22.x', '24.x']
-    runs-on: ${{ matrix.os }}
-    name: Test Node version preserved on ${{ matrix.os }} with Node ${{ matrix.node-version }}
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
-        with:
-          fetch-depth: 0
-
-      - name: Use local action image
-        if: runner.os == 'Linux'
-        uses: ./.github/actions/use-local-image
-
-      - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: ${{ matrix.node-version }}
-
-      - name: Print Node Version (Before)
-        id: node_before
-        shell: bash
-        run: |
-          VERSION=$(node --version)
-          echo "Node version before: $VERSION"
-          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
-
-      - name: Mock creating a Sentry release
-        uses: ./
-        env:
-          MOCK: true
-        with:
-          environment: production
-
-      - name: Print Node Version (After)
-        shell: bash
-        run: |
-          VERSION_AFTER=$(node --version)
-          echo "Node version after: $VERSION_AFTER"
-          echo "Expected: ${{ steps.node_before.outputs.VERSION }}"
-          if [ "$VERSION_AFTER" != "${{ steps.node_before.outputs.VERSION }}" ]; then
-            echo "ERROR: Node version changed from ${{ steps.node_before.outputs.VERSION }} to $VERSION_AFTER"
-            exit 1
-          fi
-
-          echo "SUCCESS: Node version preserved"
 
   test-manual-commit-range:
 
@@ -195,11 +123,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
-
-      - name: Use local action image
-        if: runner.os == 'Linux'
-        uses: ./.github/actions/use-local-image
 
       - name: Create a release with manual commit range
         uses: ./
@@ -212,6 +137,52 @@ jobs:
           repo: getsentry/action-release
           commit: ${{ github.sha }}
           previous_commit: ${{ github.sha }}
+
+  test-upload-sourcemaps:
+    # Needs SENTRY_AUTH_TOKEN, which fork PRs do not get.
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    strategy:
+      matrix:
+        os: [ubuntu-26.04, ubuntu-26.04-arm, windows-latest, macos-latest]
+        inject: [true, false]
+    runs-on: ${{ matrix.os }}
+    name: Test sourcemaps upload
+    permissions:
+      contents: read
+    env:
+      SOURCEMAPS: __tests__/fixtures/sourcemaps
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # In CI, Sentry CLI waits until Sentry has processed the upload,
+      # and fails when processing fails.
+      - name: Create a release and upload sourcemaps
+        uses: ./
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_LOG_LEVEL: debug
+        with:
+          # The parallel jobs share one release, and Sentry answers concurrent
+          # commit updates of a release with 409. Other jobs test set_commits.
+          set_commits: skip
+          sourcemaps: ${{ env.SOURCEMAPS }}
+          inject: ${{ matrix.inject }}
+          ext: js
+          url_prefix: '~/e2e'
+          strip_prefix: '..'
+
+      - name: Check that the Debug ID was injected
+        if: matrix.inject
+        shell: bash
+        run: grep -q 'debugId=' "$SOURCEMAPS/app.js"
+
+      - name: Check that the files were not changed
+        if: ${{ !matrix.inject }}
+        shell: bash
+        run: git diff --exit-code -- "$SOURCEMAPS"
 
   test-upload-debug-files:
     # Needs SENTRY_AUTH_TOKEN, which fork PRs do not get.
@@ -226,11 +197,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
-
-      - name: Use local action image
-        if: runner.os == 'Linux'
-        uses: ./.github/actions/use-local-image
 
       # Breakpad symbol files are plain text, so we can create one on every OS
       # without a compiler. A random debug ID per run makes sure we find this
@@ -251,7 +219,8 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_LOG_LEVEL: debug
         with:
-          ignore_missing: true
+          # See the sourcemaps upload job.
+          set_commits: skip
           debug_files: ./e2e-debug-files
 
       - name: Check that Sentry has the debug file

@@ -2,7 +2,7 @@
 
 **Title:** <title>
 **Classification:** <bug|feature request|documentation|support|duplicate>
-**Affected area:** <action.yml input | src/ module | Dockerfile | @sentry/cli wrapper | README/docs>
+**Affected area:** <action.yml input | src/ module | Sentry CLI wrapper | README/docs>
 **Priority:** <high|medium|low>
 **Complexity:** <trivial|moderate|complex>
 
@@ -12,11 +12,11 @@
 
 ### Root Cause Analysis
 
-<Detailed explanation with file:line pointers when action-side; or a clear statement that the cause is setup/environment/usage or lives in @sentry/cli, and what the correct setup or upstream fix would look like. Reference specific inputs, functions, and code paths where applicable.>
+<Detailed explanation with file:line pointers when action-side; or a clear statement that the cause is setup/environment/usage or lives in Sentry CLI, and what the correct setup or upstream fix would look like. Reference specific inputs, functions, and code paths where applicable.>
 
 ### Alternative interpretations / Recommended approach
 
-<Include ONLY when the reporter's framing or proposed fix is not ideal. One or two sentences: preferred interpretation (e.g. incorrect action setup vs bug, upstream sentry-cli issue vs action bug) and the recommended action. Otherwise, omit this section.>
+<Include ONLY when the reporter's framing or proposed fix is not ideal. One or two sentences: preferred interpretation (e.g. incorrect action setup vs bug, upstream Sentry CLI issue vs action bug) and the recommended action. Otherwise, omit this section.>
 
 ### Information gaps / Uncertainty
 

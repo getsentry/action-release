@@ -3,8 +3,7 @@ changelog:
   policy: auto
 versioning:
   policy: manual
-preReleaseCommand: bash scripts/craft-pre-release.sh
-postReleaseCommand: bash scripts/post-release.sh
+preReleaseCommand: sh scripts/craft-pre-release.sh
 artifactProvider:
   name: none
 targets:

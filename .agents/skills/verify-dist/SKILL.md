@@ -72,7 +72,7 @@ git commit -m "<same message>"
 
 - The CI check runs `git diff --ignore-space-at-eol dist/` — whitespace-only diffs pass, anything else fails. Match that locally.
 - CI also fails on untracked files in `dist/` via `git ls-files --others --exclude-standard dist/`. `git diff` alone never reports a brand-new chunk, so a missing chunk would otherwise pass CI and only break at runtime on whichever platform needs it.
-- `yarn build` shells out to `ncc build src/main.ts -e @sentry/cli`. `@sentry/cli` is deliberately excluded from the bundle because it ships its own native binaries at runtime.
+- `yarn build` shells out to `ncc build src/main.ts`. Sentry CLI is not in the bundle: the action downloads the `sentry` package at runtime (see `src/cli.ts`).
 - The bundle diff can be large even for small source changes (minifier + bundler reshuffles). That is expected; just verify the intended symbols are present.
 - Never hand-edit `dist/index.js` or any chunk. Always regenerate.
 

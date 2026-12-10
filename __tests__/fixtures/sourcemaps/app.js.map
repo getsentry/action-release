@@ -1,0 +1,1 @@
+{"version":3,"file":"app.js","sources":["../src/app.ts"],"sourcesContent":["function hello() {\n  console.log(\"hello\");\n}\nhello();\n"],"names":["hello","console","log"],"mappings":"AAAA,SAASA,QACPC,QAAQC,IAAI,QACd,CACAF"}
