@@ -39,7 +39,7 @@
     "js-yaml": "^4.3.2",
     "prettier": "^3.0.3",
     "typescript": "^5.2.2",
-    "vite": "^8.3.6",
+    "vite": "^8.3.7",
     "vitest": "^5.1.0"
   },
   "resolutions": {
